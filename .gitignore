@@ -1,0 +1,47 @@
+# --- Веса и артефакты обучения, которые НЕ коммитим (крупные дампы, логи) ---
+# Веса, которые коммитим, перечислены в .gitattributes (Git LFS)
+runs/
+logs/
+wandb/
+lightning_logs/
+tensorboard/
+*.log
+*.out
+
+# --- Данные (их копии на гите не нужны, только код и веса) ---
+data/
+dataset/
+datasets/
+*.npy
+*.npz
+*.parquet
+*.pkl
+*.pickle
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+
+# --- Служебные / временные файлы MS Office и Windows ---
+~$*
+~WRL*.tmp
+*.tmp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Секреты ---
+.env
+*.key
+*.pem
