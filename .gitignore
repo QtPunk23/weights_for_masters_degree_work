@@ -1,5 +1,47 @@
-# --- Веса и артефакты обучения, которые НЕ коммитим (крупные дампы, логи) ---
-# Веса, которые коммитим, перечислены в .gitattributes (Git LFS)
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.ruff_cache/
+.pyright/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+*.egg-info/
+build/
+dist/
+
+# Environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+
+# Data: keep only placeholder READMEs in Git by default
+data/raw/**
+!data/raw/README.md
+data/processed/**
+!data/processed/README.md
+data/interim/**
+!data/interim/README.md
+
+# Local generated outputs
+artifacts/**
+!artifacts/README.md
+reports/figures/**
+
+# Training runs / logging (веса коммитим только в models/checkpoints/)
 runs/
 logs/
 wandb/
@@ -8,40 +50,14 @@ tensorboard/
 *.log
 *.out
 
-# --- Данные (их копии на гите не нужны, только код и веса) ---
-data/
-dataset/
-datasets/
-*.npy
-*.npz
-*.parquet
-*.pkl
-*.pickle
+# OS/editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
 
-# --- Python ---
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
-env/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# --- Jupyter ---
-.ipynb_checkpoints/
-*-checkpoint.ipynb
-
-# --- Служебные / временные файлы MS Office и Windows ---
+# Temporary MS Office / Windows files
 ~$*
 ~WRL*.tmp
 *.tmp
-Thumbs.db
-desktop.ini
-.DS_Store
-
-# --- Секреты ---
-.env
-*.key
-*.pem

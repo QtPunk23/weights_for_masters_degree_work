@@ -1,0 +1,46 @@
+[
+  {
+    "id": "RA-ANOMALY-001",
+    "name": "Router Advertisement Flood",
+    "description": "Флуд-атака на основе Router Advertisement (много RA от одного или нескольких источников)",
+    "protocol": "ICMPv6",
+    "conditions": [
+      {
+        "feature": "ra_count",
+        "operator": ">",
+        "value": 100
+      },
+      {
+        "feature": "unique_ra_sources",
+        "operator": ">",
+        "value": 5
+      }
+    ],
+    "severity": "critical",
+    "enabled": true,
+    "version": 1,
+    "source": "manual"
+  },
+  {
+    "id": "RA-ANOMALY-002",
+    "name": "Rogue Router Advertisement",
+    "description": "Обнаружение поддельного маршрутизатора (RA с аномальным router_lifetime)",
+    "protocol": "ICMPv6",
+    "conditions": [
+      {
+        "feature": "ra_count",
+        "operator": ">",
+        "value": 50
+      },
+      {
+        "feature": "router_lifetime_mean",
+        "operator": "<",
+        "value": 10
+      }
+    ],
+    "severity": "high",
+    "enabled": true,
+    "version": 1,
+    "source": "manual"
+  }
+]

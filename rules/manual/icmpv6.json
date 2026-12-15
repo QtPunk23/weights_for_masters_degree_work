@@ -1,0 +1,46 @@
+[
+  {
+    "id": "ICMPv6-FLOOD-001",
+    "name": "ICMPv6 Echo Request Flood",
+    "description": "Обнаружение флуд-атаки на основе ICMPv6 Echo Request (аналог ICMP Flood в IPv4)",
+    "protocol": "ICMPv6",
+    "conditions": [
+      {
+        "feature": "echo_request_count",
+        "operator": ">",
+        "value": 1000
+      },
+      {
+        "feature": "echo_ratio",
+        "operator": ">",
+        "value": 10.0
+      }
+    ],
+    "severity": "high",
+    "enabled": true,
+    "version": 1,
+    "source": "manual"
+  },
+  {
+    "id": "ICMPv6-FLOOD-002",
+    "name": "ICMPv6 Echo Request Spike",
+    "description": "Резкое увеличение количества Echo Request в коротком временном окне",
+    "protocol": "ICMPv6",
+    "conditions": [
+      {
+        "feature": "echo_request_count",
+        "operator": ">",
+        "value": 500
+      },
+      {
+        "feature": "echo_request_count",
+        "operator": ">",
+        "value": 100
+      }
+    ],
+    "severity": "medium",
+    "enabled": true,
+    "version": 1,
+    "source": "manual"
+  }
+]

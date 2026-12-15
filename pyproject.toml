@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ipv6-ids-research"
+version = "0.1.0"
+description = "Research prototype for ML-based IPv6 network threat detection"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "scikit-learn>=1.4",
+  "matplotlib>=3.8",
+  "scapy>=2.5",
+]
+
+[project.optional-dependencies]
+ml = [
+  "torch>=2.2",
+]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+  "basedpyright>=1.20",
+  "nbformat>=5.10",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+# Пакет проекта только ipv6_ids. Остальные каталоги src/ (adaptation, models, ...)
+# — модули пакета `src` этой исследовательской системы, они не устанавливаются
+# отдельно и импортируются как src.* из корня репозитория.
+include = ["ipv6_ids*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+# Вендоренный стартовый комплект (копия) не проверяем — это чужой код.
+extend-exclude = ["ipv6-ids-opencode-colab-kit"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# В ячейках ноутбуков идиоматичны множественные импорты на одной строке,
+# импорты после настройки sys.path и длинные строки с выводом.
+"*.ipynb" = ["E401", "E402", "E501", "I001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

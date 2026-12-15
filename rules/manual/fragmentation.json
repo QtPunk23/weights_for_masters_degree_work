@@ -1,0 +1,46 @@
+[
+  {
+    "id": "FRAG-ATTACK-001",
+    "name": "Abnormal IPv6 Fragmentation",
+    "description": "Аномальная фрагментация пакетов (возможная атака обхода фильтров)",
+    "protocol": "IPv6",
+    "conditions": [
+      {
+        "feature": "fragment_rate",
+        "operator": ">",
+        "value": 0.5
+      },
+      {
+        "feature": "fragment_count",
+        "operator": ">",
+        "value": 100
+      }
+    ],
+    "severity": "high",
+    "enabled": true,
+    "version": 1,
+    "source": "manual"
+  },
+  {
+    "id": "FRAG-ATTACK-002",
+    "name": "Tiny Fragment Attack",
+    "description": "Атака с использованием слишком маленьких фрагментов (обхождение IDS)",
+    "protocol": "IPv6",
+    "conditions": [
+      {
+        "feature": "fragment_rate",
+        "operator": ">",
+        "value": 0.3
+      },
+      {
+        "feature": "mean_fragment_size",
+        "operator": "<",
+        "value": 100
+      }
+    ],
+    "severity": "medium",
+    "enabled": true,
+    "version": 1,
+    "source": "manual"
+  }
+]

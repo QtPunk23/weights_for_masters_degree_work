@@ -1,0 +1,46 @@
+[
+  {
+    "id": "ND-ANOMALY-001",
+    "name": "Neighbor Solicitation Flood",
+    "description": "Аномальное количество Neighbor Solicitation сообщений (возможная атака на ND)",
+    "protocol": "ICMPv6",
+    "conditions": [
+      {
+        "feature": "neighbor_solicitation_count",
+        "operator": ">",
+        "value": 500
+      },
+      {
+        "feature": "ns_to_na_ratio",
+        "operator": ">",
+        "value": 5.0
+      }
+    ],
+    "severity": "high",
+    "enabled": true,
+    "version": 1,
+    "source": "manual"
+  },
+  {
+    "id": "ND-ANOMALY-002",
+    "name": "Duplicate Address Detection Attack",
+    "description": "Аномальное количество NS с одним и тем же target address (возможная атака на DAD)",
+    "protocol": "ICMPv6",
+    "conditions": [
+      {
+        "feature": "neighbor_solicitation_count",
+        "operator": ">",
+        "value": 200
+      },
+      {
+        "feature": "unique_ns_targets",
+        "operator": "<",
+        "value": 5
+      }
+    ],
+    "severity": "medium",
+    "enabled": true,
+    "version": 1,
+    "source": "manual"
+  }
+]
