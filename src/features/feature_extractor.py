@@ -83,6 +83,15 @@ class FeatureSchema:
         "router_advertisement_count",
         "ra_to_rs_ratio",
 
+        # === Neighbor Discovery (NS/NA) ===
+        # Отдельная группа: здесь считаются уникальные цели NS/NA и
+        # количество сообщений на источник. Признак unique_ns_targets
+        # необходим правилу ND-ANOMALY-002 (rules/manual/nd.json).
+        "unique_ns_targets",
+        "unique_na_targets",
+        "ns_per_source",
+        "na_per_source",
+
         # === Router Advertisement признаки ===
         "ra_count",
         "rs_count",
@@ -407,9 +416,12 @@ class FeatureExtractor:
         ns_per_source = len(ns_packets) / unique_sources if unique_sources > 0 else 0.0
         na_per_source = len(na_packets) / unique_sources if unique_sources > 0 else 0.0
 
+        # Возвращаем только признаки, которых ещё нет в ICMPv6-группе:
+        # количество NS/NA уже даёт _extract_icmpv6_features как
+        # neighbor_solicitation_count / neighbor_advertisement_count.
+        # Раньше здесь возвращалось 6 значений, которых не было в FeatureSchema,
+        # из-за чего extract() падал на assert о длине вектора.
         return [
-            float(len(ns_packets)),
-            float(len(na_packets)),
             float(unique_ns_targets),
             float(unique_na_targets),
             ns_per_source,

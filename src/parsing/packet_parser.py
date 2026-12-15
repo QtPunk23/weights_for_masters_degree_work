@@ -226,24 +226,92 @@ class PacketParser:
         """
         Разбор ICMPv6 сообщения.
 
+        packet_info.payload — это сырые байты ICMPv6-сообщения без
+        заголовка IPv6: общий заголовок занимает 4 байта
+        (Type, Code, Checksum), далее идут поля конкретного сообщения.
+
         Извлекает:
-        - Тип и код сообщения
-        - Target Address (для NS/NA)
-        - Опции (Prefix Information для RA)
+        - Код сообщения
+        - Target Address (для NS/NA, RFC 4861)
+        - Router Lifetime / Reachable Time / Retrans Timer и опции
+          префиксов (для RA, RFC 4861)
+
+        Раньше здесь стояли заглушки с ``pass``: из-за этого
+        ``icmpv6_target_address`` и ``router_lifetime`` оставались None,
+        признак ``unique_ns_targets`` всегда был 0, а
+        ``router_lifetime_mean`` — всегда 0.0. В результате правило
+        RA-ANOMALY-002 (``router_lifetime_mean < 10``) срабатывало на
+        ЛЮБОМ окне с 50+ RA, включая легитимный трафик маршрутизатора.
         """
-        # В реальной реализации здесь был бы разбор сырых байтов
-        # через scapy.layers.inet6
         parsed.icmpv6_type = packet_info.icmpv6_type
 
-        # Для Neighbor Discovery извлекаем target address
-        if parsed.traffic_type in ("nd_ns", "nd_na"):
-            # В реальной системе извлекаем из сырых данных
-            pass
+        data = packet_info.payload or b""
+        msg_type = parsed.icmpv6_type
+        if msg_type is None or len(data) < 4:
+            return
 
-        # Для Router Advertisement извлекаем опции
-        if parsed.traffic_type == "ra":
-            # В реальной системе разбираем опции RA
-            pass
+        # Код сообщения — второй байт общего заголовка ICMPv6
+        parsed.icmpv6_code = data[1]
+
+        if msg_type in (
+            ICMPv6Type.NEIGHBOR_SOLICITATION.value,
+            ICMPv6Type.NEIGHBOR_ADVERTISEMENT.value,
+        ):
+            # RFC 4861: 4 байта ICMPv6-заголовка + 4 байта Reserved/флагов
+            # (R,S,O для NA), затем Target Address (16 байт) -> байты 8..24
+            if len(data) >= 24:
+                target = str(ipaddress.IPv6Address(data[8:24]))
+                parsed.icmpv6_target_address = target
+                parsed.nd_target_address = target
+
+        elif msg_type == ICMPv6Type.ROUTER_ADVERTISEMENT.value:
+            # RFC 4861, формат RA:
+            #   Cur Hop Limit(1) | Flags(1) | Router Lifetime(2)
+            #   | Reachable Time(4) | Retransmission Timer(4)
+            if len(data) >= 16:
+                parsed.router_lifetime = int.from_bytes(data[6:8], "big")
+                parsed.reachable_time = int.from_bytes(data[8:12], "big")
+                parsed.retrans_timer = int.from_bytes(data[12:16], "big")
+                parsed.prefix_info_list = self._parse_ra_options(data[16:])
+
+    @staticmethod
+    def _parse_ra_options(options: bytes) -> list[dict]:
+        """
+        Разбор опций Router Advertisement (RFC 4861, раздел 4.6.2).
+
+        Каждая опция начинается с Type(1) и Length(1), где Length —
+        длина опции в 8-октетных единицах. Нам интересна опция
+        Prefix Information (Type = 3).
+        """
+        result: list[dict] = []
+        offset = 0
+        while offset + 2 <= len(options):
+            opt_type = options[offset]
+            opt_len = options[offset + 1] * 8
+            # Некорректная длина — дальше не разбираем
+            if opt_len < 8 or offset + opt_len > len(options):
+                break
+
+            if opt_type == 3 and opt_len >= 32:
+                # Prefix Information: PrefixLen(1) Flags(1) Valid(4)
+                # Preferred(4) Reserved(4) Prefix(16)
+                result.append(
+                    {
+                        "prefix_length": options[offset + 2],
+                        "flags": options[offset + 3],
+                        "valid_lifetime": int.from_bytes(
+                            options[offset + 4:offset + 8], "big"
+                        ),
+                        "preferred_lifetime": int.from_bytes(
+                            options[offset + 8:offset + 12], "big"
+                        ),
+                        "prefix": str(
+                            ipaddress.IPv6Address(options[offset + 16:offset + 32])
+                        ),
+                    }
+                )
+            offset += opt_len
+        return result
 
     def _parse_tcp(self, parsed: ParsedPacket, packet_info):
         """Разбор TCP-сегмента."""

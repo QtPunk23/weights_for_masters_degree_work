@@ -15,6 +15,32 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 # =============================================================================
+# СООТВЕТСТВИЕ NEXT HEADER -> НАЗВАНИЕ ПРОТОКОЛА
+# =============================================================================
+# В IPv6 поле Next Header — целое число (RFC 8200). Scapy возвращает именно
+# число (58, 6, 17, 44, ...), а НЕ строку "ICMPv6"/"TCP"/"UDP".
+# Раньше здесь стояло str(ipv6_layer.nh), из-за чего next_header принимал
+# значения "58"/"6"/"17", PacketParser сравнивал их со строками "ICMPv6"/
+# "TCP"/"UDP" и всегда получал несовпадение — весь трафик классифицировался
+# как "other", а is_tcp/is_udp никогда не выставлялись.
+NEXT_HEADER_NAMES: dict[int, str] = {
+    0: "HopByHop",
+    6: "TCP",
+    17: "UDP",
+    43: "Routing",
+    44: "Fragment",
+    50: "ESP",
+    51: "AH",
+    58: "ICMPv6",
+    59: "NoNext",
+    60: "DstOpts",
+}
+
+# Next Header, обозначающий ICMPv6 (RFC 4443)
+NH_ICMPV6 = 58
+
+
+# =============================================================================
 # КЛАСС ДЛЯ ХРАНЕНИЯ ИНФОРМАЦИИ О ПАКЕТЕ
 # =============================================================================
 
@@ -113,7 +139,11 @@ class PCAPReader:
         # Для прототипа используем Scapy
 
         try:
-            from scapy.all import TCP, UDP, ICMPv6, IPv6, rdpcap
+            # В scapy 2.8.0 НЕТ класса ICMPv6 (есть только конкретные
+            # сообщения: ICMPv6EchoRequest, ICMPv6ND_NS, ICMPv6ND_RA, ...).
+            # Импорт ICMPv6 из scapy.all поднимал ImportError, который ниже
+            # маскировался сообщением "библиотека scapy не установлена".
+            from scapy.all import TCP, UDP, IPv6, rdpcap
         except ImportError as err:
             raise ImportError(
                 "Для работы с PCAP нужна библиотека scapy. "
@@ -135,7 +165,7 @@ class PCAPReader:
                 timestamp=float(pkt.time),
                 src_ipv6=ipv6_layer.src,
                 dst_ipv6=ipv6_layer.dst,
-                next_header=str(ipv6_layer.nh),
+                next_header=NEXT_HEADER_NAMES.get(ipv6_layer.nh, str(ipv6_layer.nh)),
                 hop_limit=ipv6_layer.hlim,
                 payload_length=len(ipv6_layer.payload),
                 payload=bytes(ipv6_layer.payload),
@@ -155,10 +185,14 @@ class PCAPReader:
             elif ipv6_layer.nh == 60:  # Destination Options
                 packet_info.extension_headers.append("destination_options")
 
-            # Анализируем ICMPv6
-            if pkt.haslayer(ICMPv6):
-                icmp_layer = pkt[ICMPv6]
-                packet_info.icmpv6_type = int(icmp_layer.type)
+            # Анализируем ICMPv6.
+            # Определяем протокол по номеру Next Header (58), а тип сообщения
+            # берём из полезной нагрузки: pkt.haslayer(ICMPv6) не работает,
+            # потому что класса ICMPv6 в scapy не существует.
+            if ipv6_layer.nh == NH_ICMPV6:
+                icmp_type = getattr(ipv6_layer.payload, "type", None)
+                if icmp_type is not None:
+                    packet_info.icmpv6_type = int(icmp_type)
 
             # Анализируем TCP
             if pkt.haslayer(TCP):
@@ -246,7 +280,7 @@ def capture_live(interface: str, count: int = 0) -> Iterator[PacketInfo]:
                 timestamp=float(pkt.time),
                 src_ipv6=ipv6_layer.src,
                 dst_ipv6=ipv6_layer.dst,
-                next_header=str(ipv6_layer.nh),
+                next_header=NEXT_HEADER_NAMES.get(ipv6_layer.nh, str(ipv6_layer.nh)),
                 hop_limit=ipv6_layer.hlim,
                 payload_length=len(ipv6_layer.payload),
                 payload=bytes(ipv6_layer.payload),
