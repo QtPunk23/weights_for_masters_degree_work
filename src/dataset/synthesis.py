@@ -262,12 +262,11 @@ def build_icmpv6_flood(rng: random.Random) -> list[Any]:
     Флуд Echo Request с одного адреса (ICMPv6-FLOOD-001/002).
 
     1200 запросов при 50 ответах: ``echo_request_count`` = 1200 > 1000,
-    ``echo_ratio`` = 24 > 10.
+    ``echo_ratio`` = 1200 / 50 = 24 > 10.
 
-    Жертва отвечает на часть запросов не случайно: ``echo_ratio`` считается
-    как ``echo_requests / echo_replies``, а при нуле ответов возвращается 0.0
-    (см. :meth:`FeatureExtractor._extract_icmpv6_features`). Без ответов
-    самого сильного флуда правило бы не увидело.
+    Ответы жертвы здесь для реализма, а не чтобы «достать» порог: после
+    правки ``echo_ratio = echo_requests / max(echo_replies, 1)`` флуд без
+    единого ответа тоже сработал бы (ratio = 1200).
     """
     packets: list[Any] = [
         IPv6(src=ATTACKER, dst=VICTIM, hlim=64) / ICMPv6EchoRequest(id=0xDEAD, seq=index)

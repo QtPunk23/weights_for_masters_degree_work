@@ -231,14 +231,28 @@ class FeatureExtractor:
         # Общее количество байт (payload_length каждого пакета)
         byte_count = sum(p.payload_length for p in packets)
 
-        # Длительность окна
-        duration = self.window_size_sec
+        # Фактическая длительность окна — разброс времени пакетов.
+        #
+        # Раньше здесь подставлялся self.window_size_sec: duration был
+        # константой, а packets_per_second и bytes_per_second превращались
+        # в копии packet_count и byte_count — линейно зависимые признаки,
+        # не несущие дополнительной информации.
+        if packet_count > 1:
+            timestamps = [p.timestamp for p in packets]
+            duration = max(timestamps) - min(timestamps)
+        else:
+            duration = 0.0
+
+        # Наблюдаемый интервал для расчёта скорости: фактический разброс
+        # времени, а если пакет один — всё окно, чтобы скорость не
+        # обращалась в ноль при ненулевом числе пакетов
+        observation = duration if duration > 0 else self.window_size_sec
 
         # Пакеты в секунду
-        packets_per_second = packet_count / duration if duration > 0 else 0.0
+        packets_per_second = packet_count / observation if observation > 0 else 0.0
 
         # Байты в секунду
-        bytes_per_second = byte_count / duration if duration > 0 else 0.0
+        bytes_per_second = byte_count / observation if observation > 0 else 0.0
 
         # Статистика по размерам пакетов
         sizes = [p.payload_length for p in packets]
@@ -360,22 +374,29 @@ class FeatureExtractor:
         echo_replies = sum(1 for p in icmpv6_packets if p.icmpv6_type == 129)
 
         # Отношение Echo Request / Echo Reply
-        # При флуде атаки: много запросов, мало ответов
-        echo_ratio = echo_requests / echo_replies if echo_replies > 0 else 0.0
+        # При флуде атаки: много запросов, мало ответов.
+        #
+        # Раньше при нуле ответов здесь возвращалось 0.0 — и флуд, на который
+        # жертва не ответила НИ РАЗУ, правило ICMPv6-FLOOD-001 не видело:
+        # чем сильнее атака, тем хуже она детектируется.
+        # max(..., 1) даёт конечное значение (равное числу запросов) вместо
+        # inf, чтобы признак оставался пригодным для CSV и моделей.
+        echo_ratio = echo_requests / max(echo_replies, 1)
 
         # Neighbor Discovery
         ns_count = sum(1 for p in icmpv6_packets if p.icmpv6_type == 135)
         na_count = sum(1 for p in icmpv6_packets if p.icmpv6_type == 136)
 
-        # Отношение NS / NA
-        ns_to_na_ratio = ns_count / na_count if na_count > 0 else 0.0
+        # Отношение NS / NA (та же проблема с нулём, что у echo_ratio:
+        # чистый NS-флуд без ответов правила ND-ANOMALY-001 не видел)
+        ns_to_na_ratio = ns_count / max(na_count, 1)
 
         # Router Discovery
         rs_count = sum(1 for p in icmpv6_packets if p.icmpv6_type == 133)
         ra_count = sum(1 for p in icmpv6_packets if p.icmpv6_type == 134)
 
-        # Отношение RA / RS
-        ra_to_rs_ratio = ra_count / rs_count if rs_count > 0 else 0.0
+        # Отношение RA / RS (тот же дефект с нулевым знаменателем)
+        ra_to_rs_ratio = ra_count / max(rs_count, 1)
 
         return [
             float(icmpv6_total),
