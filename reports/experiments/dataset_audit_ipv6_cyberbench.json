@@ -1,0 +1,381 @@
+{
+  "dataset": "IPv6-CyberBench v1.0",
+  "doi": "10.5281/zenodo.19503446",
+  "license": "MIT",
+  "published": "2026-04-11",
+  "file": "IPv6_CyberBench_v1.0.parquet",
+  "sha256": "77dc23fb93fff394d4b6c0fd41ad9c94ab8afc884e861bcfc1497b637c10f353",
+  "size_bytes": 100160306,
+  "rows": 1953069,
+  "columns_count": 28,
+  "observation_unit_candidate": "flow",
+  "ipv6_address_columns": [],
+  "duplicate_rows": 0,
+  "schema": [
+    {
+      "column": "IPv6_SrcAddr_Scope",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 148673,
+      "sample": [
+        "2.0",
+        "1.0",
+        "0.0"
+      ]
+    },
+    {
+      "column": "IPv6_TrafficClass_DSCP",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 145325,
+      "sample": [
+        "0.0",
+        "46.0",
+        "8.0"
+      ]
+    },
+    {
+      "column": "IPv6_TimeStep",
+      "dtype": "int64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 10,
+      "sample": [
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "column": "IPv6_HopLimit",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 380193,
+      "sample": [
+        "1.0",
+        "4.0",
+        "210.0"
+      ]
+    },
+    {
+      "column": "IPv6_TrafficClass",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 242,
+      "sample": [
+        "0.0",
+        "184.0",
+        "2.0"
+      ]
+    },
+    {
+      "column": "IPv6_FlowLabel",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 980259,
+      "sample": [
+        "252199.0",
+        "107827.0",
+        "927358.0"
+      ]
+    },
+    {
+      "column": "IPv6_FragHeader_Offset",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 112945,
+      "sample": [
+        "0.0",
+        "2936.0",
+        "1976.0"
+      ]
+    },
+    {
+      "column": "IPv6_DstAddr_Scope",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 92152,
+      "sample": [
+        "0.0",
+        "2.0",
+        "1.0"
+      ]
+    },
+    {
+      "column": "IPv6_RoutingHeader_Present",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 89345,
+      "sample": [
+        "0.0",
+        "1.0",
+        "0.34210557675250886"
+      ]
+    },
+    {
+      "column": "IPv6_ESP_Present",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 62489,
+      "sample": [
+        "0.0",
+        "1.0",
+        "0.18550310294224182"
+      ]
+    },
+    {
+      "column": "IPv6_IID_Pattern",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 251677,
+      "sample": [
+        "1.0",
+        "3.0",
+        "2.0"
+      ]
+    },
+    {
+      "column": "IPv6_Addr_Entropy",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 1810405,
+      "sample": [
+        "1.9997217829704006",
+        "1.455156034783476",
+        "2.7648595036881067"
+      ]
+    },
+    {
+      "column": "IPv6_RoutingHeader_SegLeft",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 91884,
+      "sample": [
+        "0.0",
+        "5.0",
+        "16.0"
+      ]
+    },
+    {
+      "column": "IPv6_PayloadLength",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 416150,
+      "sample": [
+        "0.0",
+        "15.0",
+        "1895.0"
+      ]
+    },
+    {
+      "column": "IPv6_FragHeader_MFlag",
+      "dtype": "int64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 2,
+      "sample": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "column": "IPv6_DstAddr_Type",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 147024,
+      "sample": [
+        "1.0",
+        "0.0",
+        "2.0"
+      ]
+    },
+    {
+      "column": "IPv6_ExtHeader_Types",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 271173,
+      "sample": [
+        "0.0",
+        "16.0",
+        "32.0"
+      ]
+    },
+    {
+      "column": "IPv6_Prefix_Length",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 250594,
+      "sample": [
+        "64.0",
+        "48.0",
+        "56.0"
+      ]
+    },
+    {
+      "column": "IPv6_ExtHeader_TotalLen",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 277114,
+      "sample": [
+        "0.0",
+        "49.0",
+        "50.0"
+      ]
+    },
+    {
+      "column": "IPv6_Addr_Age",
+      "dtype": "int64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 10,
+      "sample": [
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "column": "IPv6_ExtHeader_Count",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 211067,
+      "sample": [
+        "0.0",
+        "1.0",
+        "2.0"
+      ]
+    },
+    {
+      "column": "IPv6_TrafficClass_ECN",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 194627,
+      "sample": [
+        "0.0",
+        "2.0",
+        "1.0"
+      ]
+    },
+    {
+      "column": "IPv6_Addr_RotationCount",
+      "dtype": "int64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 8,
+      "sample": [
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "column": "IPv6_AH_Present",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 49140,
+      "sample": [
+        "0.0",
+        "1.0",
+        "0.8414119910788814"
+      ]
+    },
+    {
+      "column": "IPv6_SrcAddr_Type",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 221061,
+      "sample": [
+        "0.0",
+        "2.0",
+        "0.6578944232474911"
+      ]
+    },
+    {
+      "column": "IPv6_FragHeader_Present",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 123595,
+      "sample": [
+        "0.0",
+        "1.0",
+        "0.15105380488334028"
+      ]
+    },
+    {
+      "column": "IPv6_FlowLabel_Entropy",
+      "dtype": "float64",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "n_unique": 1425373,
+      "sample": [
+        "0.3306586626386184",
+        "0.2528715415085414",
+        "0.029631456815110112"
+      ]
+    },
+    {
+      "column": "binary_label",
+      "dtype": "float64",
+      "missing": 45000,
+      "missing_pct": 2.3041,
+      "n_unique": 2,
+      "sample": [
+        "1.0",
+        "0.0"
+      ]
+    }
+  ],
+  "low_cardinality_columns": [
+    {
+      "column": "IPv6_TimeStep",
+      "n_unique": 10
+    },
+    {
+      "column": "IPv6_FragHeader_MFlag",
+      "n_unique": 2
+    },
+    {
+      "column": "IPv6_Addr_Age",
+      "n_unique": 10
+    },
+    {
+      "column": "IPv6_Addr_RotationCount",
+      "n_unique": 8
+    },
+    {
+      "column": "binary_label",
+      "n_unique": 3
+    }
+  ],
+  "leakage_suspects": [
+    "IPv6_TrafficClass_DSCP",
+    "IPv6_TimeStep",
+    "IPv6_TrafficClass",
+    "IPv6_FlowLabel",
+    "IPv6_TrafficClass_ECN",
+    "IPv6_FlowLabel_Entropy",
+    "binary_label"
+  ]
+}

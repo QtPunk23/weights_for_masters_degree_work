@@ -14,6 +14,7 @@ dependencies = [
   "scikit-learn>=1.4",
   "matplotlib>=3.8",
   "scapy>=2.5",
+  "pyarrow>=25.0.1",
 ]
 
 [project.optional-dependencies]
