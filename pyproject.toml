@@ -52,4 +52,9 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+# Тесты с маркером `training` вызывают fit() — то есть запускают обучение.
+# Они исключены из обычного прогона и выполняются только явно: pytest -m training
+addopts = '-ra -m "not training"'
+markers = [
+    "training: тесты, вызывающие обучение модели (запуск: pytest -m training)",
+]
