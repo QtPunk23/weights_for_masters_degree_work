@@ -21,19 +21,24 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMES = ROOT / "reports" / "schemes"
-FORMULAS = ROOT / "reports" / "formulas"
+SCREENSHOTS = ROOT / "reports" / "screenshots"
 OUTPUT = ROOT / "reports" / "Отчет_по_НИР_IPv6_IDS.docx"
 
 FONT = "Times New Roman"
 FIGURE_NO = 0
 TABLE_NO = 0
+EQUATION_NO = 0
+SHOT_NO = 0
+
+# ширина текстового поля (А4: 21 - 3 - 1.5)
+TEXT_WIDTH = 16.5
 
 
 # =============================================================================
@@ -97,8 +102,73 @@ def bullet(doc: Document, text: str) -> None:
     _set_run_font(p.add_run(text), size=14)
 
 
-def formula(doc: Document, path: Path, caption: str, width_cm: float = 13.0) -> None:
-    """Формула как изображение + подпись «Рис. N»."""
+def _add_rich_run(p, text: str, size: int = 14) -> None:
+    """Добавляет текст с разметкой: _{...} нижний индекс,
+    ^{...} верхний индекс, ~{...} прямой (нерегулярный) шрифт.
+    По умолчанию весь текст формул — курсив (переменные)."""
+    i = 0
+    plain: list[str] = []
+
+    def flush() -> None:
+        if plain:
+            _set_run_font(p.add_run("".join(plain)), size=size, italic=True)
+            plain.clear()
+
+    while i < len(text):
+        ch = text[i]
+        if ch in "_^~" and i + 1 < len(text) and text[i + 1] == "{":
+            j = text.find("}", i + 2)
+            if j == -1:
+                plain.append(text[i:])
+                break
+            flush()
+            inner = text[i + 2 : j]
+            run = p.add_run(inner)
+            _set_run_font(run, size=size, italic=(ch != "~"))
+            if ch == "_":
+                run.font.subscript = True
+            elif ch == "^":
+                run.font.superscript = True
+            i = j + 1
+        else:
+            plain.append(ch)
+            i += 1
+    flush()
+
+
+def formula(doc: Document, blocks: list[list[str]]) -> None:
+    """Текстовые формулы с нумерацией «(N)».
+
+    blocks — список блоков; каждый блок — список строк (переносы внутри
+    блока), блок нумеруется одной цифрой.
+    """
+    global EQUATION_NO
+    for lines in blocks:
+        EQUATION_NO += 1
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(4)
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.3
+        # табы: центр формулы + номер у правого поля
+        p.paragraph_format.tab_stops.add_tab_stop(
+            Cm(TEXT_WIDTH / 2), WD_TAB_ALIGNMENT.CENTER
+        )
+        p.paragraph_format.tab_stops.add_tab_stop(
+            Cm(TEXT_WIDTH - 0.5), WD_TAB_ALIGNMENT.RIGHT
+        )
+        for k, line in enumerate(lines):
+            if k:
+                p.add_run().add_break()
+            _set_run_font(p.add_run("\t"), size=14)
+            _add_rich_run(p, line)
+        _set_run_font(p.add_run("\t"), size=14)
+        _set_run_font(p.add_run(f"({EQUATION_NO})"), size=14)
+        after = doc.add_paragraph()
+        after.paragraph_format.space_after = Pt(4)
+
+
+def figure(doc: Document, path: Path, caption: str, width_cm: float = 15.5) -> None:
+    """Схема/диаграмма-картинка + подпись «Рис. N»."""
     global FIGURE_NO
     FIGURE_NO += 1
     p = doc.add_paragraph()
@@ -110,11 +180,6 @@ def formula(doc: Document, path: Path, caption: str, width_cm: float = 13.0) -> 
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cap.paragraph_format.space_after = Pt(10)
     _set_run_font(cap.add_run(f"Рис. {FIGURE_NO} — {caption}"), size=12)
-
-
-def figure(doc: Document, path: Path, caption: str, width_cm: float = 15.5) -> None:
-    """Схема/диаграмма + подпись."""
-    formula(doc, path, caption, width_cm)
 
 
 def table(doc: Document, headers: list[str], rows: list[list[str]],
@@ -152,9 +217,29 @@ def table(doc: Document, headers: list[str], rows: list[list[str]],
 
 def screenshot_placeholder(doc: Document, caption: str, hint: str,
                            height_cm: float = 7.0) -> None:
-    """Рамка-заглушка под скриншот интерфейса."""
-    global FIGURE_NO
+    """Скриншот интерфейса или рамка-заглушка.
+
+    Если файл reports/screenshots/shotN.png существует (N = порядковый номер
+    скриншота 1, 2, 3...), он вставляется в документ; иначе — заглушка
+    с инструкцией.
+    """
+    global FIGURE_NO, SHOT_NO
+    SHOT_NO += 1
     FIGURE_NO += 1
+    shot = SCREENSHOTS / f"shot{SHOT_NO}.png"
+
+    if shot.exists():
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(6)
+        p.paragraph_format.space_after = Pt(2)
+        p.add_run().add_picture(str(shot), width=Cm(15.5))
+        cap = doc.add_paragraph()
+        cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        cap.paragraph_format.space_after = Pt(10)
+        _set_run_font(cap.add_run(f"Рис. {FIGURE_NO} — {caption}"), size=12)
+        return
+
     t = doc.add_table(rows=1, cols=1)
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -180,8 +265,8 @@ def screenshot_placeholder(doc: Document, caption: str, hint: str,
                   size=13, bold=True, color=RGBColor(0x66, 0x66, 0x66))
     _set_run_font(p.add_run(hint + "\n"), size=11, italic=True,
                   color=RGBColor(0x88, 0x88, 0x88))
-    _set_run_font(p.add_run(f"файл: screenshots/{FIGURE_NO}.png"), size=10,
-                  color=RGBColor(0x99, 0x99, 0x99))
+    _set_run_font(p.add_run(f"положить файл: reports/screenshots/shot{SHOT_NO}.png"),
+                  size=10, color=RGBColor(0x99, 0x99, 0x99))
 
     cap = doc.add_paragraph()
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -516,8 +601,11 @@ def _practice(doc: Document) -> None:
          "Neighbor Discovery (счётчики NS/NA/RS/RA, число уникальных целей, "
          "средний lifetime RA) и поведенческие признаки (энтропии источников, "
          "назначений и портов).")
-    formula(doc, FORMULAS / "features.png",
-            "Энтропия Шеннона и защитные отношения признаков", 12.5)
+    formula(doc, [
+        [r"H(X) = − Σ_{i} p_{i} · ~{log}_{2} p_{i}"],
+        [r"r_{echo} = N_{req} / ~{max}(N_{reply}, 1)"],
+        [r"r_{frag} = N_{frag} / ~{max}(N_{all}, 1)"],
+    ])
     para(doc,
          "Отношения считаются с защитой от нулевого знаменателя: "
          "count / max(ответы, 1). Иначе флуд, на который жертва не ответила "
@@ -568,7 +656,7 @@ def _practice(doc: Document) -> None:
          "с многослойным перцептроном 62 → 64 → 32 → 1 (ReLU, sigmoid на "
          "выходе, L2-регуляризация alpha = 1e-3). Вход обязательно "
          "масштабируется StandardScaler'ом, обучаемым только на train. "
-         "Архитектура показана на рис. 4.")
+         "Архитектура показана на рис. 3.")
     figure(doc, SCHEMES / "03_mlp.png",
            "Архитектура многослойного перцептрона (сравнительный эксперимент)", 15.5)
     para(doc,
@@ -582,9 +670,14 @@ def _practice(doc: Document) -> None:
          "Выходы трёх детекторов объединяются взвешенной суммой. Веса "
          "подобраны так, чтобы основной вклад давал обученный по меткам "
          "классификатор, а сигнатурный движок выступал верификатором, "
-         "гасящим ложные срабатывания (рис. 5):")
-    formula(doc, FORMULAS / "fusion.png",
-            "Взвешенное слияние оценок детекторов и пороговые решения", 13.0)
+         "гасящим ложные срабатывания (формулы (4)–(5)):")
+    formula(doc, [
+        [r"s = w_{RF} · s_{RF} + w_{IF} · s_{IF} + w_{SIG} · s_{SIG}",
+         r"= 0.4 · s_{RF} + 0.3 · s_{IF} + 0.3 · s_{SIG}"],
+        [r"ŷ = ~{Normal}, ~{если} s < 0.30",
+         r"ŷ = ~{Suspicious}, ~{если} 0.30 ≤ s ≤ 0.70",
+         r"ŷ = ~{Attack}, ~{если} s > 0.70"],
+    ])
     para(doc,
          "Трёхуровневая система решений (Normal / Suspicious / Attack) "
          "позволяет отделять уверенные атаки от пограничных окон: уровень "
@@ -595,15 +688,19 @@ def _practice(doc: Document) -> None:
 
     h2(doc, "2.7. Адаптивный контур")
     para(doc,
-         "Адаптивный контур (рис. 7) состоит из двух модулей. Модуль "
+         "Адаптивный контур (рис. 4) состоит из двух модулей. Модуль "
          "адаптации порогов (src/adaptation/threshold_adapter.py) отслеживает "
-         "статистику оценок нормального трафика и пересчитывает порог по EWMA. "
+         "статистику оценок нормального трафика и пересчитывает порог по EWMA "
+         "(формулы (6)–(8)). "
          "Модуль генерации кандидатов (src/adaptation/candidate_generator.py) "
          "накапливает аномалии без сигнатуры и при их повторяемости формирует "
          "кандидат правила, который проходит валидацию на исторических данных "
          "перед активацией.")
-    formula(doc, FORMULAS / "ewma.png",
-            "Экспоненциальное скользящее среднее и динамический порог", 12.0)
+    formula(doc, [
+        [r"μ(t) = α · x(t) + (1 − α) · μ(t − 1)"],
+        [r"τ(t) = μ(t) + k · σ(t), ~{где} k = 3"],
+        [r"~{Attack}, ~{если} s(t) > τ(t)"],
+    ])
     figure(doc, SCHEMES / "04_adaptive_loop.png",
            "Адаптивный контур обнаружения: EWMA-пороги и кандидаты сигнатур", 15.5)
     para(doc,
@@ -706,7 +803,8 @@ def _experiments(doc: Document) -> None:
          "на обучающую (192 окна: 32 нормы и 160 атак) и тестовую (48 окон: "
          "8 нормы и 40 атак) части с зерном 42. Для устойчивости результата "
          "проведена 5-кратная стратифицированная кросс-валидация по всему "
-         "набору. Параметры моделей — раздел 2.5, пороги слияния — рис. 5.")
+         "набору. Параметры моделей — раздел 2.5, пороги слияния — "
+         "формулы (4)–(5).")
     table(
         doc,
         ["Параметр", "Значение"],
@@ -730,8 +828,15 @@ def _experiments(doc: Document) -> None:
          "Качество оценяется по матрице ошибок (TP — верно найденные атаки, "
          "FP — ложные срабатывания, TN — верно признанная норма, FN — "
          "пропущенные атаки) и шести метрикам:")
-    formula(doc, FORMULAS / "metrics.png",
-            "Метрики качества классификации", 13.0)
+    formula(doc, [
+        [r"~{Precision} = TP / (TP + FP)"],
+        [r"~{Recall} = TP / (TP + FN)"],
+        [r"F_{1} = 2 · ~{Precision} · ~{Recall} / (~{Precision} + ~{Recall})"],
+        [r"~{FPR} = FP / (FP + TN)"],
+        [r"~{Accuracy} = (TP + TN) / (TP + TN + FP + FN)"],
+        [r"~{Specificity} = TN / (TN + FP),",
+         r"~{Balanced Accuracy} = (~{Recall} + ~{Specificity}) / 2"],
+    ])
     para(doc,
          "Для несбалансированных выборок (в тестовой части атак в 5 раз "
          "больше нормы) ключевыми являются precision, recall и F1, а также "
@@ -947,7 +1052,8 @@ def main() -> int:
     path = build()
     print(f"[Doc] Отчёт записан: {path}")
     print(f"[Doc] Схем: {len(list(SCHEMES.glob('*.png')))}, "
-          f"формул: {len(list(FORMULAS.glob('*.png')))}")
+          f"формул текстовых: {EQUATION_NO}, "
+          f"слотов под скриншоты: {SHOT_NO}")
     return 0
 
 
