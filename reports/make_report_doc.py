@@ -1017,23 +1017,44 @@ def _conclusion(doc: Document) -> None:
     page_break(doc)
     h1(doc, "Список использованных источников")
     refs = [
-        "RFC 8200. Internet Protocol, Version 6 (IPv6) Specification.",
-        "RFC 4861. Neighbor Discovery for IPv6.",
-        "RFC 4862. IPv6 Stateless Address Autoconfiguration.",
-        "RFC 4443. Internet Control Message Protocol (ICMPv6).",
-        "RFC 3849. IPv6 Address Prefix Reserved for Documentation.",
-        "RFC 6105. IPv6 Router Advertisement Guard (RA Guard).",
-        "RFC 3971. SEND: Neighbor Discovery for IPv6 using Cryptographically "
-        "Generated Addresses.",
-        "Breiman L. Random Forests // Machine Learning. 2001. Vol. 45. P. 5–32.",
-        "Liu F. T., Ting K. M., Zhou Z.-H. Isolation Forest // Proc. ICDM. "
-        "2008. P. 413–422.",
-        "Pedregosa F. et al. Scikit-learn: Machine Learning in Python // JMLR. "
-        "2011. Vol. 12. P. 2825–2830.",
-        "Kozierok C. M. The TCP/IP Guide. No Starch Press, 2005.",
-        "Проект Snort — https://www.snort.org ; Проект Suricata — "
-        "https://suricata.io .",
-        "Документация scikit-learn по IsolationForest и RandomForestClassifier.",
+        "RFC 8200. Internet Protocol, Version 6 (IPv6) Specification "
+        "[Электронный ресурс]. – URL: https://www.rfc-editor.org/rfc/rfc8200 "
+        "(дата обращения: 10.09.2026).",
+        "RFC 4861. Neighbor Discovery for IP version 6 (IPv6) "
+        "[Электронный ресурс]. – URL: https://www.rfc-editor.org/rfc/rfc4861 "
+        "(дата обращения: 10.09.2026).",
+        "RFC 4862. IPv6 Stateless Address Autoconfiguration "
+        "[Электронный ресурс]. – URL: https://www.rfc-editor.org/rfc/rfc4862 "
+        "(дата обращения: 11.09.2026).",
+        "RFC 4443. Internet Control Message Protocol (ICMPv6) for the Internet "
+        "Protocol Version 6 (IPv6) Specification [Электронный ресурс]. – "
+        "URL: https://www.rfc-editor.org/rfc/rfc4443 "
+        "(дата обращения: 11.09.2026).",
+        "RFC 7045. Transmission and Processing of IPv6 Extension Headers "
+        "[Электронный ресурс]. – URL: https://www.rfc-editor.org/rfc/rfc7045 "
+        "(дата обращения: 17.09.2026).",
+        "RFC 8201. Path MTU Discovery for IP version 6 "
+        "[Электронный ресурс]. – URL: https://www.rfc-editor.org/rfc/rfc8201 "
+        "(дата обращения: 24.09.2026).",
+        "RFC 8106. IPv6 Router Advertisement Options for DNS Configuration "
+        "[Электронный ресурс]. – URL: https://www.rfc-editor.org/rfc/rfc8106 "
+        "(дата обращения: 24.09.2026).",
+        "Suricata User Guide [Электронный ресурс]. – "
+        "URL: https://docs.suricata.io/ (дата обращения: 02.10.2026).",
+        "Snort 3 User Manual [Электронный ресурс]. – "
+        "URL: https://snort.org/downloads/snortplus/snort_manual.pdf "
+        "(дата обращения: 02.10.2026).",
+        "Microsoft Documentation. Configure IPv6 for advanced users "
+        "[Электронный ресурс]. – URL: https://learn.microsoft.com/en-us/"
+        "troubleshoot/windows-server/networking/configure-ipv6-in-windows "
+        "(дата обращения: 16.10.2026).",
+        "Microsoft Documentation. IPv6 Guide for Windows Sockets "
+        "Applications [Электронный ресурс]. – URL: https://learn.microsoft.com/"
+        "en-us/windows/win32/winsock/ipv6-guide-for-windows-sockets-"
+        "applications-2 (дата обращения: 06.11.2026).",
+        "Microsoft Documentation. IPv6 Support [Электронный ресурс]. – "
+        "URL: https://learn.microsoft.com/en-us/windows/win32/winsock/"
+        "ipv6-support-2 (дата обращения: 24.12.2026).",
     ]
     for i, ref in enumerate(refs, start=1):
         p = doc.add_paragraph()
