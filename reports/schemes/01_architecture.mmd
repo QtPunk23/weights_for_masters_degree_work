@@ -1,0 +1,41 @@
+%% Схема 1. Общая архитектура разработанной системы
+flowchart TB
+    subgraph DATA["Этап 1. Подготовка данных (офлайн)"]
+        A["Генератор трафика<br/>Scapy, wrpcap()<br/>без сокетов и интерфейсов"] --> B["PCAP-файлы<br/>6 классов окон<br/>2001:db8::/32, fe80::/10, ff02::"]
+        B --> C["Нарезка окон<br/>5 секунд<br/>src/dataset/windows.py"]
+        C --> D["Извлечение признаков<br/>62 признака<br/>src/features/feature_extractor.py"]
+    end
+
+    subgraph DETECT["Этап 2. Три детектора"]
+        E["Сигнатурный движок<br/>8 правил, rules/manual/*.json<br/>детерминированный, без обучения"]
+        F["Random Forest<br/>100 деревьев, max_depth=20<br/>обучение по меткам"]
+        G["Isolation Forest<br/>100 деревьев, contamination=0.05<br/>обучение только на норме"]
+    end
+
+    subgraph FUSE["Этап 3. Слияние и решение"]
+        H["Взвешенная сумма баллов<br/>s = 0.4·s_RF + 0.3·s_IF + 0.3·s_SIG"]
+        I{"s &lt; 0.30<br/>Normal"}
+        J{"0.30 ≤ s ≤ 0.70<br/>Suspicious"}
+        K{"s &gt; 0.70<br/>Attack"}
+        L["Risk Score / DetectionEvent<br/>src/fusion/risk_score.py"]
+    end
+
+    subgraph ADAPT["Этап 4. Адаптация (перспектива)"]
+        M["Threshold Adapter<br/>τ(t) = μ(t) + k·σ(t)"]
+        N["Candidate Generator<br/>кандидат сигнатуры<br/>при повторяемости аномалии"]
+    end
+
+    D --> E
+    D --> F
+    D --> G
+    E --> H
+    F --> H
+    G --> H
+    H --> I
+    H --> J
+    H --> K
+    I --> L
+    J --> L
+    K --> L
+    L -.-> M
+    L -.-> N
