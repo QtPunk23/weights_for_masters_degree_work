@@ -36,6 +36,7 @@ FIGURE_NO = 0
 TABLE_NO = 0
 EQUATION_NO = 0
 SHOT_NO = 0
+TOC_ENTRIES: list[tuple[int, str]] = []
 
 # ширина текстового поля (А4: 21 - 3 - 1.5)
 TEXT_WIDTH = 16.5
@@ -62,6 +63,7 @@ def _set_run_font(run, size: int = 14, bold: bool = False, italic: bool = False,
 
 
 def h1(doc: Document, text: str) -> None:
+    TOC_ENTRIES.append((1, text))
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(18)
     p.paragraph_format.space_after = Pt(10)
@@ -70,6 +72,7 @@ def h1(doc: Document, text: str) -> None:
 
 
 def h2(doc: Document, text: str) -> None:
+    TOC_ENTRIES.append((2, text))
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(12)
     p.paragraph_format.space_after = Pt(6)
@@ -77,6 +80,7 @@ def h2(doc: Document, text: str) -> None:
 
 
 def h3(doc: Document, text: str) -> None:
+    TOC_ENTRIES.append((3, text))
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(8)
     p.paragraph_format.space_after = Pt(4)
@@ -285,6 +289,7 @@ def page_break(doc: Document) -> None:
 
 def build() -> Path:
     doc = Document()
+    TOC_ENTRIES.clear()
 
     # --- поля и стили ---
     section = doc.sections[0]
@@ -298,31 +303,33 @@ def build() -> Path:
     normal.font.size = Pt(14)
     normal.element.rPr.rFonts.set(qn("w:eastAsia"), FONT)
 
-    # поле оглавления (Word обновит по F9)
+    # заголовок оглавления + якорь: записи вставятся перед ним в конце
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    _set_run_font(p.add_run("СОДЕРЖАНИЕ"), size=16, bold=True)
-    toc = doc.add_paragraph()
-    run = toc.add_run()
-    fld_begin = OxmlElement("w:fldChar")
-    fld_begin.set(qn("w:fldCharType"), "begin")
-    instr = OxmlElement("w:instrText")
-    instr.set(qn("xml:space"), "preserve")
-    instr.text = 'TOC \\o "1-2" \\h \\z \\u'
-    fld_sep = OxmlElement("w:fldChar")
-    fld_sep.set(qn("w:fldCharType"), "separate")
-    fld_text = OxmlElement("w:t")
-    fld_text.text = "Оглавление обновите клавишей F9 в Word."
-    fld_end = OxmlElement("w:fldChar")
-    fld_end.set(qn("w:fldCharType"), "end")
-    for element in (fld_begin, instr, fld_sep, fld_text, fld_end):
-        run._r.append(element)
+    p.paragraph_format.space_after = Pt(12)
+    _set_run_font(p.add_run("ОГЛАВЛЕНИЕ"), size=16, bold=True)
+    anchor = doc.add_paragraph()
     page_break(doc)
 
     _theory(doc)
     _practice(doc)
     _experiments(doc)
     _conclusion(doc)
+
+    # сборка статического оглавления из заголовков
+    for level, text in TOC_ENTRIES:
+        entry = doc.add_paragraph()
+        entry.paragraph_format.space_after = Pt(2)
+        entry.paragraph_format.line_spacing = 1.3
+        if level == 1:
+            _set_run_font(entry.add_run(text), size=14, bold=True)
+        elif level == 2:
+            entry.paragraph_format.left_indent = Cm(0.75)
+            _set_run_font(entry.add_run(text), size=14)
+        else:
+            entry.paragraph_format.left_indent = Cm(1.5)
+            _set_run_font(entry.add_run(text), size=14, italic=True)
+        anchor._p.addprevious(entry._p)
 
     doc.save(str(OUTPUT))
     return OUTPUT
