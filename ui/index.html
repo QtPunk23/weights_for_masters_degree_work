@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPv6 Adaptive IDS — интерфейс</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#161d2e; --panel2:#1c2439; --line:#2a344d;
+    --text:#e7ecf6; --muted:#93a0bd; --accent:#4f8cff;
+    --ok:#33c481; --warn:#f0b429; --bad:#ef5f6b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.5 "Segoe UI", system-ui, sans-serif;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:28px 20px 60px}
+  header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap}
+  h1{font-size:22px; margin:0 0 4px}
+  .sub{color:var(--muted); font-size:13px}
+  .pill{
+    background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+    padding:6px 14px; font-size:13px; color:var(--muted);
+  }
+  .pill b{color:var(--text)}
+  .pill.ok{border-color:#25604a; color:#7ee2b8}
+  .pill.err{border-color:#6b2a33; color:#ff9ba5}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:22px}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px}
+  .card h2{font-size:14px; margin:0 0 12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+  label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+  select, input[type=file]{
+    width:100%; background:var(--panel2); color:var(--text);
+    border:1px solid var(--line); border-radius:8px; padding:9px 10px; font-size:14px;
+  }
+  button{
+    margin-top:12px; width:100%; background:var(--accent); color:#fff; border:0;
+    border-radius:8px; padding:10px; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  button:disabled{opacity:.45; cursor:not-allowed}
+  button.ghost{background:transparent; border:1px solid var(--line); color:var(--text)}
+  .hint{font-size:12px; color:var(--muted); margin-top:10px}
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:22px}
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+  .stat .v{font-size:26px; font-weight:700}
+  .stat .k{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em}
+  .stat.bad .v{color:var(--bad)} .stat.warn .v{color:var(--warn)} .stat.ok .v{color:var(--ok)}
+  table{width:100%; border-collapse:collapse; margin-top:14px; font-size:13px}
+  th,td{padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap}
+  th{color:var(--muted); font-weight:600; text-transform:uppercase; font-size:11px; letter-spacing:.05em}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--panel2)}
+  tbody tr.sel{background:#22304f}
+  .badge{padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600}
+  .b-Normal{background:#123726; color:#7ee2b8}
+  .b-Suspicious{background:#3a2e10; color:#ffd582}
+  .b-Attack{background:#3d1a20; color:#ff9ba5}
+  .bar{position:relative; height:8px; background:var(--panel2); border-radius:99px; min-width:90px}
+  .bar i{position:absolute; inset:0 auto 0 0; border-radius:99px; background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad))}
+  .rule{display:inline-block; background:#22304f; border:1px solid var(--line); border-radius:6px;
+        padding:2px 7px; margin-right:5px; font-size:11px; color:#a9c3ff}
+  .muted{color:var(--muted)}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin-top:22px}
+  .kv{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-top:10px}
+  .kv div{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:9px 11px; font-size:13px}
+  .kv span{color:var(--muted)}
+  .err{background:#3d1a20; border:1px solid #6b2a33; color:#ff9ba5;
+       border-radius:8px; padding:11px 13px; margin-top:16px; font-size:13px; display:none}
+  .loading{opacity:.55; pointer-events:none}
+  footer{margin-top:28px; color:var(--muted); font-size:12px; line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>IPv6 Adaptive Intrusion Detection System</h1>
+      <div class="sub">Сигнатурный анализ + Random Forest + Isolation Forest → слияние решений</div>
+    </div>
+    <div class="pill" id="status">проверка…</div>
+  </header>
+
+  <div class="err" id="err"></div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Демо-пример</h2>
+      <label for="sample">PCAP из датасета (240 окон, 6 классов)</label>
+      <select id="sample"></select>
+      <button id="runSample">Проанализировать</button>
+      <div class="hint">Демо-файлы лежат в data/processed/synthetic и сгенерированы офлайн через wrpcap.</div>
+    </div>
+
+    <div class="card">
+      <h2>Свой PCAP</h2>
+      <label for="file">Файл .pcap (до 32 МБ)</label>
+      <input type="file" id="file" accept=".pcap,.pcapng">
+      <button id="runFile" class="ghost" disabled>Загрузить и проанализировать</button>
+      <div class="hint">Файл разбирается локально: окна 5 с → 62 признака → три детектора → риск-скор.</div>
+    </div>
+  </div>
+
+  <div class="stats" id="stats" style="display:none">
+    <div class="stat"><div class="k">Окон</div><div class="v" id="s-total">—</div></div>
+    <div class="stat ok"><div class="k">Норма</div><div class="v" id="s-normal">—</div></div>
+    <div class="stat warn"><div class="k">Подозрительно</div><div class="v" id="s-susp">—</div></div>
+    <div class="stat bad"><div class="k">Атака</div><div class="v" id="s-attack">—</div></div>
+    <div class="stat"><div class="k">Средний risk</div><div class="v" id="s-risk">—</div></div>
+  </div>
+
+  <div class="panel" id="result" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+      <h2 style="font-size:14px;margin:0;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">
+        Окна наблюдения</h2>
+      <div class="sub" id="source"></div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Начало окна</th><th>Пакетов</th>
+            <th>RF</th><th>IF</th><th>SIG</th><th>Risk</th>
+            <th>Решение</th><th>Сработавшие правила</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="sub" style="margin-top:12px">Клик по строке — ключевые признаки окна.</div>
+    <div class="kv" id="detail"></div>
+  </div>
+
+  <footer>
+    Запуск: <b>python ui/app.py --port 8000</b> → http://127.0.0.1:8000<br>
+    Обучение моделей: <b>python main.py --train --save-models</b> ·
+    Эксперименты: <b>python experiments/run_experiments.py</b><br>
+    Интерфейс только читает PCAP: ни одной генерации трафика, ни одного сокета,
+    кроме локального HTTP-сервера.
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function showError(msg) {
+  const box = $('err');
+  if (!msg) { box.style.display = 'none'; return; }
+  box.textContent = msg;
+  box.style.display = 'block';
+}
+
+async function loadStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const s = await r.json();
+    const pill = $('status');
+    if (s.ready) {
+      pill.className = 'pill ok';
+      pill.innerHTML = `модели загружены · <b>${s.features}</b> признаков · <b>${s.rules}</b> правил`;
+    } else {
+      pill.className = 'pill err';
+      pill.textContent = s.error || 'система не готова';
+      showError(s.error);
+    }
+    const select = $('sample');
+    select.innerHTML = '';
+    (s.samples || []).forEach((item) => {
+      const opt = document.createElement('option');
+      opt.value = item.file;
+      opt.textContent = `${item.file}  —  ${item.label}`;
+      select.appendChild(opt);
+    });
+    if (!(s.samples || []).length) {
+      select.innerHTML = '<option value="">нет демо-файлов</option>';
+    }
+    $('runSample').disabled = !s.ready || !(s.samples || []).length;
+  } catch (e) {
+    showError('Не удалось получить статус сервера: ' + e);
+  }
+}
+
+function render(data) {
+  const sum = data.summary;
+  $('stats').style.display = 'grid';
+  $('s-total').textContent = sum.total;
+  $('s-normal').textContent = sum.Normal;
+  $('s-susp').textContent = sum.Suspicious;
+  $('s-attack').textContent = sum.Attack;
+  $('s-risk').textContent = (sum.mean_risk ?? 0).toFixed(3);
+
+  $('result').style.display = 'block';
+  $('source').textContent = `файл: ${data.source} · окно ${data.window_size_sec} с`;
+
+  const tbody = $('rows');
+  tbody.innerHTML = '';
+  data.windows.forEach((w) => {
+    const tr = document.createElement('tr');
+    const rules = (w.rules && w.rules.length)
+      ? w.rules.map((r) => `<span class="rule">${r}</span>`).join('')
+      : '<span class="muted">—</span>';
+    const time = new Date(w.start * 1000).toLocaleTimeString('ru-RU');
+    tr.innerHTML = `
+      <td>${w.index}</td>
+      <td>${time}</td>
+      <td>${w.packets}</td>
+      <td>${w.rf.toFixed(3)}</td>
+      <td>${w.if.toFixed(3)}</td>
+      <td>${w.sig.toFixed(3)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span>${w.risk.toFixed(3)}</span>
+          <span class="bar" style="flex:1"><i style="width:${Math.round(w.risk * 100)}%"></i></span>
+        </div>
+      </td>
+      <td><span class="badge b-${w.decision}">${w.decision}</span></td>
+      <td>${rules}</td>`;
+    tr.addEventListener('click', () => {
+      document.querySelectorAll('#rows tr').forEach((el) => el.classList.remove('sel'));
+      tr.classList.add('sel');
+      const box = $('detail');
+      box.innerHTML = Object.entries(w.features || {})
+        .map(([k, v]) => `<div><span>${k}</span><br><b>${v}</b></div>`)
+        .join('') || '<div class="muted">нет данных</div>';
+    });
+    tbody.appendChild(tr);
+  });
+
+  if (data.windows.length) {
+    const first = tbody.querySelector('tr');
+    if (first) first.click();
+  }
+}
+
+async function analyze(payload) {
+  showError('');
+  $('result').classList.add('loading');
+  $('stats').classList.add('loading');
+  try {
+    const r = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json();
+    if (!r.ok || data.error) throw new Error(data.error || 'ошибка сервера');
+    render(data);
+  } catch (e) {
+    showError('Ошибка анализа: ' + e.message);
+  } finally {
+    $('result').classList.remove('loading');
+    $('stats').classList.remove('loading');
+  }
+}
+
+$('runSample').addEventListener('click', () => {
+  const file = $('sample').value;
+  if (file) analyze({ file });
+});
+
+$('file').addEventListener('change', () => {
+  $('runFile').disabled = !$('file').files.length;
+});
+
+$('runFile').addEventListener('click', async () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  if (file.size > 32 * 1024 * 1024) { showError('Файл больше 32 МБ'); return; }
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  await analyze({ pcap_b64: btoa(binary) });
+});
+
+loadStatus();
+</script>
+</body>
+</html>

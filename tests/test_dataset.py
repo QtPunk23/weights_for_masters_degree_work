@@ -11,6 +11,8 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 from src.dataset.builder import build_dataset
 from src.dataset.generator import DatasetGenerator, load_manifest, save_manifest
@@ -209,3 +211,71 @@ def test_save_manifest_writes_utf8(tmp_path: Path):
     path = save_manifest(manifest, tmp_path / "copy.json")
     assert path.read_text(encoding="utf-8").lstrip().startswith("{")
     assert load_manifest(path).labels == ["benign"]
+
+
+# =============================================================================
+# ОТСУТСТВИЕ УКОРАЧИВАЮЩИХ ПРИЗНАКОВ
+# =============================================================================
+
+# Реальная таблица: python generate_dataset.py --windows 40 --seed 42
+REAL_TABLE = REPO_ROOT / "data" / "features" / "synthetic.csv"
+
+# Служебные столбцы — в признаки не входят (label — цель, source — утечка)
+_SERVICE_COLUMNS = {"label", "window_start", "source"}
+
+# Порог «идеального одиночного предиктора».
+#
+# До правки генератора 19 признаков из 62 разделяли benign и атаку одним
+# порогом с accuracy = 1.0. Причины были две: (1) benign всегда содержал
+# меньше пакетов, чем любая атака; (2) фоновые компоненты (DNS, RST,
+# расширенные заголовки, RS) были ТОЛЬКО у benign. Модель в таком случае
+# отвечала на вопрос «есть ли фон в окне?», а не «есть ли атака?».
+_PERFECT_SEPARATION = 0.99
+
+
+def _best_single_feature_accuracy(frame: pd.DataFrame, feature: str, target: np.ndarray) -> float:
+    """
+    Максимальная accuracy при одном пороге по одному признаку.
+
+    Проверяются ОБА направления («выше порога = атака» и «ниже порога =
+    атака»): иначе признаки, где benign больше атак (tcp_rst_count,
+    has_hop_by_hop), ошибочно считаются неразделяющими.
+    """
+    values = frame[feature].to_numpy(dtype=float)
+    unique = np.unique(values)
+    if unique.size < 2:
+        return float(max(target.mean(), 1 - target.mean()))
+
+    thresholds = np.concatenate(
+        [[unique[0] - 1.0], (unique[:-1] + unique[1:]) / 2, [unique[-1] + 1.0]]
+    )
+    best = 0.0
+    for threshold in thresholds:
+        above = (values > threshold).astype(int)
+        best = max(best, float((above == target).mean()), float((1 - above == target).mean()))
+    return best
+
+
+@pytest.mark.skipif(not REAL_TABLE.exists(), reason="synthetic.csv ещё не сгенерирован")
+def test_no_single_feature_separates_classes_perfectly():
+    """
+    Ни один признак не должен ОДИН разделять benign и атаку.
+
+    Регрессия к дефекту генератора: раньше таких признаков было 19 из 62,
+    и обученная модель различала классы по фоновым свойствам окна, а не
+    по признакам атаки — отсюда F1 = 1.0, ничего не говорящий о системе.
+    """
+    frame = pd.read_csv(REAL_TABLE)
+    features = [column for column in frame.columns if column not in _SERVICE_COLUMNS]
+    target = (frame["label"] != "benign").astype(int).to_numpy()
+
+    scores = {name: _best_single_feature_accuracy(frame, name, target) for name in features}
+    worst_feature = max(scores, key=scores.__getitem__)
+    worst = scores[worst_feature]
+
+    assert worst < _PERFECT_SEPARATION, (
+        f"Признак {worst_feature!r} один разделяет классы "
+        f"(accuracy = {worst:.3f} >= {_PERFECT_SEPARATION}): модель научится "
+        f"отвечать на вопрос «что в окне?», а не «есть ли атака?».\n"
+        f"Топ-5: {sorted(scores.items(), key=lambda item: -item[1])[:5]}"
+    )

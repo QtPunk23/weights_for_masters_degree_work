@@ -1,6 +1,6 @@
 # Синтетический датасет IPv6-трафика: генерация и проверка
 
-Дата: 2026-12-15
+Дата: 2026-12-23 (перегенерирован после сбалансировки фонового набора)
 Статус: **сгенерирован, проверка сигнатур пройдена**
 Команда воспроизведения: `python generate_dataset.py --windows 40 --seed 42`
 
@@ -40,13 +40,19 @@
 
 | Класс | Окон | Пакетов | Пакетов/окно | Сработавшие правила |
 |---|---:|---:|---:|---|
-| `benign` | 40 | 4 120 | 103 | — |
-| `icmpv6_flood` | 40 | 50 560 | 1 264 | ICMPv6-FLOOD-001, ICMPv6-FLOOD-002 |
-| `nd_flood` | 40 | 32 560 | 814 | ND-ANOMALY-001 |
-| `nd_dad` | 40 | 12 560 | 314 | ND-ANOMALY-002 |
-| `ra_spoofing` | 40 | 6 560 | 164 | RA-ANOMALY-001, RA-ANOMALY-002 |
-| `fragmentation` | 40 | 11 920 | 298 | FRAG-ATTACK-001, FRAG-ATTACK-002 |
-| **Итого** | **240** | **118 280** | — | 8 правил из 8 |
+| `benign` | 40 | 51 642 | 1 291 | — |
+| `icmpv6_flood` | 40 | 97 656 | 2 441 | ICMPv6-FLOOD-001, ICMPv6-FLOOD-002 |
+| `nd_flood` | 40 | 81 814 | 2 045 | ND-ANOMALY-001 |
+| `nd_dad` | 40 | 56 577 | 1 414 | ND-ANOMALY-002 |
+| `ra_spoofing` | 40 | 53 570 | 1 339 | RA-ANOMALY-001, RA-ANOMALY-002 |
+| `fragmentation` | 40 | 12 088 | 302 | FRAG-ATTACK-001, FRAG-ATTACK-002 |
+| **Итого** | **240** | **353 347** | — | 8 правил из 8 |
+
+Объёмы окон **перекрываются между классами**: диапазон `packet_count`
+у benign (269–2 222) накрывает объёмы всех атак, кроме `fragmentation`
+(267–351 — урезанный TCP-фон, иначе не выполнялось бы условие
+`fragment_rate > 0.5`). Поэтому число пакетов само по себе не является
+предиктором метки: классы различаются **составом** трафика, а не объёмом.
 
 Соответствие «класс → ожидаемые правила» зафиксировано в
 `EXPECTED_RULES` (`src/dataset/synthesis.py`) и проверяется автоматически
@@ -60,10 +66,10 @@
 | ICMPv6-FLOOD-001 | `echo_request_count > 1000` и `echo_ratio > 10` | 1200 Echo Request, 50 Echo Reply → 1200 и 24 |
 | ICMPv6-FLOOD-002 | `echo_request_count > 500` | те же 1200 |
 | ND-ANOMALY-001 | `neighbor_solicitation_count > 500` и `ns_to_na_ratio > 5` | 700 NS к **разным** целям, 100 NA → 700 и 7 |
-| ND-ANOMALY-002 | `neighbor_solicitation_count > 200` и `unique_ns_targets < 5` | 300 NS с разных источников на **одну** цель → 300 и 1 |
+| ND-ANOMALY-002 | `neighbor_solicitation_count > 200` и `unique_ns_targets < 5` | 300 NS с разных источников на **одну** цель, поверх фоновых NS → в среднем 301 и 2.5 цели (порог 5) |
 | RA-ANOMALY-001 | `ra_count > 100` и `unique_ra_sources > 5` | 150 RA от 20 источников → 150 и 20 |
 | RA-ANOMALY-002 | `ra_count > 50` и `router_lifetime_mean < 10` | те же 150 RA с `routerlifetime = 0` |
-| FRAG-ATTACK-001 | `fragment_rate > 0.5` и `fragment_count > 100` | 200 фрагментов из 298 пакетов → 0.67 и 200 |
+| FRAG-ATTACK-001 | `fragment_rate > 0.5` и `fragment_count > 100` | 200 фрагментов из ~302 пакетов → 0.67 и 200 |
 | FRAG-ATTACK-002 | `fragment_rate > 0.3` и `mean_fragment_size < 100` | 24 байта данных → размер нагрузки 32 |
 
 `nd_flood` и `nd_dad` разделены намеренно: первый бьёт по количеству
@@ -71,9 +77,9 @@ NS при **большом** числе уникальных целей, вто�
 целей. Из-за этого правила срабатывают выборочно и разделяют два
 подкласса атак ND.
 
-Легитимное окно содержит 6 Echo Request (порог 500), 6 NS (порог 200),
-1 RA с `routerlifetime = 1800` (порог 50) и 0 фрагментов — ни одно
-правило не достигает порога.
+Легитимное окно содержит 0–3 Echo Request (порог 500), 0–3 NS
+(порог 200), ровно 1 RA с `routerlifetime = 1800` (порог 50) и
+0 фрагментов — ни одно правило не достигает порога.
 
 ## 4. Характеристики собранной таблицы
 
@@ -87,11 +93,25 @@ NS при **большом** числе уникальных целей, вто�
 | Пропусков `NaN` | 0 |
 | Значений `inf` | 0 |
 | Константных признаков | **0** |
-| Размер файла | 128.0 КБ |
-| PCAP (не в git) | 8.3 МБ в `data/processed/synthetic/` |
+| Признаков-одиночных предикторов | **0** (сильнейший — `std_packet_size`, accuracy 0.979) |
+| Размер файла | 147.3 КБ |
+| PCAP (не в git) | ~25.3 МБ в `data/processed/synthetic/` |
 
-Классы разделяются уже признаками правил — например, средние значения
-`unique_ns_targets`: 6 у `benign`, 700 у `nd_flood`, 1 у `nd_dad`.
+Объёмы окон перекрываются: `packet_count` у benign 269–2 222,
+у `icmpv6_flood` 1 463–3 453, у `nd_flood` 967–3 053 — классы нельзя
+разделить одним порогом по числу пакетов. Средние значения ключевых
+признаков по классам:
+
+| Класс | echo_req | NS | unique_ns | RA | frag_rate |
+|---|---:|---:|---:|---:|---:|
+| benign | 1.4 | 1.7 | 1.7 | 1 | 0.00 |
+| icmpv6_flood | 1 201.5 | 1.7 | 1.7 | 1 | 0.00 |
+| nd_flood | 1.1 | 701.2 | 701.2 | 1 | 0.00 |
+| nd_dad | 1.8 | 301.5 | 2.5 | 1 | 0.00 |
+| ra_spoofing | 1.5 | 1.6 | 1.6 | 150 | 0.00 |
+| fragmentation | 1.6 | 1.4 | 1.4 | 1 | 0.67 |
+
+Разделение классов — по **составу** трафика, а не по объёму.
 
 ## 5. Исправленные дефекты пайплайна
 
@@ -148,14 +168,14 @@ NS при **большом** числе уникальных целей, вто�
 
 ```
 data/processed/synthetic/          # в git НЕ попадает (.gitignore:34)
-    benign.pcap                    303.5 КБ
-    icmpv6_flood.pcap            3 166.6 КБ
-    nd_flood.pcap                2 541.6 КБ
-    nd_dad.pcap                    979.1 КБ
-    ra_spoofing.pcap               526.0 КБ
-    fragmentation.pcap             978.5 КБ
+    benign.pcap                    3 832.6 КБ
+    icmpv6_flood.pcap            6 661.7 КБ
+    nd_flood.pcap                6 197.0 КБ
+    nd_dad.pcap                  4 245.3 КБ
+    ra_spoofing.pcap             4 014.2 КБ
+    fragmentation.pcap             990.5 КБ
     manifest.json                    1.0 КБ   # класс, окна, пакеты, t0
-data/features/synthetic.csv          118.7 КБ  # в git попадает
+data/features/synthetic.csv         147.3 КБ  # в git попадает
 ```
 
 `manifest.json` — единственный источник меток: для каждого файла он
@@ -173,14 +193,15 @@ data/features/synthetic.csv          118.7 КБ  # в git попадает
 | `src/dataset/split.py` | чтение CSV, валидация, stratified train/test |
 | `generate_dataset.py` | CLI: генерация → сборка → проверка сигнатур → CSV |
 | `main.py` | CLI `--train` / `--evaluate`; `train_models()`, `evaluate_system()` |
-| `tests/test_dataset.py` | 15 тестов, включая проверку `EXPECTED_RULES` |
+| `tests/test_dataset.py` | 15 тестов, включая проверку `EXPECTED_RULES` и регрессию одиночных предикторов |
 | `tests/test_split.py` | 12 тестов загрузки и разделения (обучение не запускается) |
 | `tests/test_feature_extractor.py` | 11 тестов на дефекты 6 и 7 из раздела 5 |
+| `tests/test_package.py` | 1 тест пакета |
 | `tests/test_training.py` | 11 тестов `fit()` — маркер `training`, вне дефолтного прогона |
 
-Проверки: `ruff check .` — чисто, `pytest` — **49 passed**
-(27 обычных + 11 обучающих + 11 по признакам; отдельный прогон
-`pytest -m training` тоже зелёный).
+Проверки: `ruff check .` — чисто, `pytest` — **39 passed, 11 deselected**
+(обучающие тесты исключены маркером `training` через `addopts`);
+`pytest -m training` — **11 passed**; суммарно 50 тестов.
 
 Обучение по умолчанию не запускается: `python main.py` только
 инициализирует систему, запуск — только по флагам `--train` / `--evaluate`.
